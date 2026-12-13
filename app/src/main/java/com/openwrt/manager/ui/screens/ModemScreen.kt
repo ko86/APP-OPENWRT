@@ -111,6 +111,32 @@ fun ModemScreen(
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp)) {
+                Text("SMS Masuk (DW5821e)", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(6.dp))
+                if (modemStatus.smsList.isEmpty()) {
+                    Text(
+                        "Belum ada SMS atau tekan 'Cek Status Modem' untuk memuat.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    modemStatus.smsList.forEach { sms ->
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Dari: ${sms.sender} (${sms.timestamp})",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Text(
+                            text = sms.text.ifBlank { "(Pesan kosong)" },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp)) {
                 Text("HP Tethering / ADB (Realme C2)", style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(

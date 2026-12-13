@@ -82,8 +82,7 @@ fun OpenWrtApp(vm: MainViewModel = viewModel()) {
         "Dashboard" to Icons.Default.Dashboard,
         "Perangkat" to Icons.Default.Devices,
         "Network" to Icons.Default.Wifi,
-        "Modem" to Icons.Default.CellTower,
-        "Sistem" to Icons.Default.Settings
+        "Modem" to Icons.Default.CellTower
     )
 
     Scaffold(
@@ -113,12 +112,20 @@ fun OpenWrtApp(vm: MainViewModel = viewModel()) {
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             when (selectedTab) {
-                0 -> DashboardScreen(state = state)
+                0 -> DashboardScreen(
+                    state = state,
+                    onReleaseRam = { vm.releaseRam() },
+                    onReboot = { vm.rebootRouter() },
+                    onLogout = { vm.logout() }
+                )
                 1 -> ClientsScreen(clients = state.clients)
                 2 -> NetworkScreen(
                     interfaces = state.interfaces,
                     wifiConfigs = state.wifiConfigs,
                     isLoading = state.isLoading,
+                    onSaveInterface = { name, proto, dev, ip, mask, gw ->
+                        vm.saveNetworkInterface(name, proto, dev, ip, mask, gw)
+                    },
                     onSaveWifi = { sec, ssid, key, disabled ->
                         vm.updateWifi(sec, ssid, key, disabled)
                     }
@@ -132,14 +139,6 @@ fun OpenWrtApp(vm: MainViewModel = viewModel()) {
                     onRestartNetwork = { vm.restartService("network") },
                     onLockBands = { bands -> vm.lockModemBands(bands) },
                     onLockBts = { port, earfcn, pci, unlock -> vm.lockBts(port, earfcn, pci, unlock) }
-                )
-                4 -> SystemScreen(
-                    systemLogs = state.systemLogs,
-                    isLoading = state.isLoading,
-                    onRestartService = { vm.restartService(it) },
-                    onReboot = { vm.rebootRouter() },
-                    onLoadLogs = { vm.loadLogs() },
-                    onLogout = { vm.logout() }
                 )
             }
         }

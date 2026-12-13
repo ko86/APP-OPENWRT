@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,8 +35,28 @@ fun NetworkScreen(
     interfaces: List<NetworkInterfaceInfo>,
     wifiConfigs: List<WifiConfigInfo>,
     isLoading: Boolean,
+    onSaveInterface: (name: String, proto: String, device: String, ipaddr: String, netmask: String, gateway: String) -> Unit,
     onSaveWifi: (sectionName: String, ssid: String, key: String, disabled: Boolean) -> Unit
 ) {
+    var editingInterface by remember { mutableStateOf<NetworkInterfaceInfo?>(null) }
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    if (showAddDialog || editingInterface != null) {
+        InterfaceEditorDialog(
+            initial = editingInterface,
+            isLoading = isLoading,
+            onDismiss = {
+                showAddDialog = false
+                editingInterface = null
+            },
+            onSave = { name, proto, device, ip, mask, gw ->
+                showAddDialog = false
+                editingInterface = null
+                onSaveInterface(name, proto, device, ip, mask, gw)
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -41,20 +64,35 @@ fun NetworkScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Interface Jaringan", style = MaterialTheme.typography.titleLarge)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Interface Jaringan", style = MaterialTheme.typography.titleLarge)
+            Button(onClick = { showAddDialog = true }, enabled = !isLoading) {
+                Text("+ Tambah")
+            }
+        }
         interfaces.forEach { iface ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(iface.name.uppercase(), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = if (iface.isUp) "UP" else "DOWN",
-                            color = if (iface.isUp) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = if (iface.isUp) "UP" else "DOWN",
+                                color = if (iface.isUp) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            TextButton(onClick = { editingInterface = iface }) {
+                                Text("Edit")
+                            }
+                        }
                     }
                     Text("IP: ${iface.ipAddress} (${iface.proto})", style = MaterialTheme.typography.bodyMedium)
                     Text(
@@ -138,4 +176,86 @@ private fun WifiConfigCard(
             }
         }
     }
+}
+
+@Composable
+private fun InterfaceEditorDialog(
+    initial: NetworkInterfaceInfo?,
+    isLoading: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (name: String, proto: String, device: String, ipaddr: String, netmask: String, gateway: String) -> Unit
+) {
+    var name by remember { mutableStateOf(initial?.name ?: "") }
+    var proto by remember { mutableStateOf(initial?.proto ?: "dhcp") }
+    var device by remember { mutableStateOf(initial?.device ?: "eth0") }
+    var ipaddr by remember { mutableStateOf(initial?.ipAddress?.substringBefore("/")?.takeIf { it != "-" } ?: "") }
+    var netmask by remember { mutableStateOf("255.255.255.0") }
+    var gateway by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "Tambah Interface" else "Edit ${initial.name.uppercase()}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nama (contoh: wan2, modem)") },
+                    enabled = initial == null,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = proto,
+                    onValueChange = { proto = it },
+                    label = { Text("Protocol (dhcp / static / modemmanager)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = device,
+                    onValueChange = { device = it },
+                    label = { Text("Device (contoh: eth0, usb0, wwan0)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (proto.trim().lowercase() == "static") {
+                    OutlinedTextField(
+                        value = ipaddr,
+                        onValueChange = { ipaddr = it },
+                        label = { Text("IP Address") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = netmask,
+                        onValueChange = { netmask = it },
+                        label = { Text("Netmask") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = gateway,
+                        onValueChange = { gateway = it },
+                        label = { Text("Gateway (opsional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(name, proto.trim().lowercase(), device, ipaddr, netmask, gateway) },
+                enabled = !isLoading && name.isNotBlank() && proto.isNotBlank()
+            ) {
+                Text("Simpan")
+            }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) {
+                Text("Batal")
+            }
+        }
+    )
 }

@@ -224,11 +224,77 @@ class OpenWrtUbusClient {
                 ""
             }
             val adbOut = runCatching { execCommand("/usr/bin/adb", listOf("devices")) }.getOrDefault("")
+            val smsList = if (firstModemIndex != null) {
+                fetchModemSmsList(firstModemIndex)
+            } else {
+                emptyList()
+            }
             ModemStatusInfo(
                 mmcliList = mmList.trim(),
                 mmcliDetail = mmDetail.trim(),
-                adbDevices = adbOut.trim()
+                adbDevices = adbOut.trim(),
+                smsList = smsList
             )
+        }
+    }
+
+    private fun fetchModemSmsList(modemIdx: String): List<ModemSmsInfo> {
+        val listOut = runCatching {
+            execCommand("/usr/bin/mmcli", listOf("-m", modemIdx, "--messaging-list-sms"))
+        }.getOrDefault("")
+        val smsIds = Regex("/SMS/(\\d+)").findAll(listOut).map { it.groupValues[1] }.toList()
+        return smsIds.take(20).mapNotNull { smsId ->
+            val detail = runCatching {
+                execCommand("/usr/bin/mmcli", listOf("-s", smsId))
+            }.getOrNull() ?: return@mapNotNull null
+            val sender = Regex("number:\\s*(.+)").find(detail)?.groupValues?.getOrNull(1)?.trim() ?: "-"
+            val text = Regex("text:\\s*(.+)").find(detail)?.groupValues?.getOrNull(1)?.trim() ?: ""
+            val timestamp = Regex("timestamp:\\s*(.+)").find(detail)?.groupValues?.getOrNull(1)?.trim() ?: ""
+            ModemSmsInfo(id = smsId, sender = sender, text = text, timestamp = timestamp)
+        }
+    }
+
+    suspend fun releaseRam(): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            execCommand("/bin/sh", listOf("-c", "sync && echo 3 > /proc/sys/vm/drop_caches"))
+        }
+    }
+
+    suspend fun saveNetworkInterface(
+        name: String,
+        proto: String,
+        device: String,
+        ipaddr: String,
+        netmask: String,
+        gateway: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleanName = name.trim().lowercase().replace(Regex("[^a-z0-9_]"), "")
+            require(cleanName.isNotBlank()) { "Nama interface tidak valid" }
+
+            val values = JSONObject().apply {
+                put("proto", proto)
+                if (device.isNotBlank()) put("device", device.trim())
+                if (proto == "static") {
+                    if (ipaddr.isNotBlank()) put("ipaddr", ipaddr.trim())
+                    if (netmask.isNotBlank()) put("netmask", netmask.trim())
+                    if (gateway.isNotBlank()) put("gateway", gateway.trim())
+                }
+            }
+
+            // Ensure section exists via uci add/set
+            val addCmd = "uci set network.$cleanName=interface"
+            execCommand("/bin/sh", listOf("-c", addCmd))
+
+            val setParams = JSONObject().apply {
+                put("config", "network")
+                put("section", cleanName)
+                put("values", values)
+            }
+            callUbus("uci", "set", setParams)
+            callUbus("uci", "commit", JSONObject().apply { put("config", "network") })
+            execCommand("/etc/init.d/network", listOf("reload"))
+            Unit
         }
     }
 

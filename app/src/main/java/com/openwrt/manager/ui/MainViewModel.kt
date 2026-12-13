@@ -226,4 +226,48 @@ class MainViewModel : ViewModel() {
                 }
         }
     }
+
+    fun releaseRam() {
+        viewModelScope.launch {
+            uiState = uiState.copy(isLoading = true, errorMessage = null, statusMessage = null)
+            client.releaseRam()
+                .onSuccess {
+                    uiState = uiState.copy(isLoading = false, statusMessage = "RAM cache berhasil dibersihkan")
+                    refreshAll()
+                }
+                .onFailure { err ->
+                    uiState = uiState.copy(
+                        isLoading = false,
+                        errorMessage = err.message ?: "Gagal membersihkan RAM"
+                    )
+                }
+        }
+    }
+
+    fun saveNetworkInterface(
+        name: String,
+        proto: String,
+        device: String,
+        ipaddr: String,
+        netmask: String,
+        gateway: String
+    ) {
+        viewModelScope.launch {
+            uiState = uiState.copy(isLoading = true, errorMessage = null, statusMessage = null)
+            client.saveNetworkInterface(name, proto, device, ipaddr, netmask, gateway)
+                .onSuccess {
+                    uiState = uiState.copy(
+                        isLoading = false,
+                        statusMessage = "Interface '$name' disimpan & network di-reload"
+                    )
+                    refreshAll()
+                }
+                .onFailure { err ->
+                    uiState = uiState.copy(
+                        isLoading = false,
+                        errorMessage = err.message ?: "Gagal menyimpan interface"
+                    )
+                }
+        }
+    }
 }

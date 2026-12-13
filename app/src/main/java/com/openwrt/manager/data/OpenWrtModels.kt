@@ -53,6 +53,15 @@ data class WifiConfigInfo(
 data class ModemStatusInfo(
     val mmcliList: String = "",
     val mmcliDetail: String = "",
-    val adbDevices: String = ""
+    val adbDevices: String = "",
+    val smsList: List<ModemSmsInfo> = emptyList()
 )
+
+data class ModemSmsInfo(
+    val id: String,
+    val sender: String,
+    val text: String,
+    val timestamp: String
+)
+
 

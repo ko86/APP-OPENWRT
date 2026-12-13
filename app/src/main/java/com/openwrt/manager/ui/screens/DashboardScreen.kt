@@ -10,20 +10,56 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.openwrt.manager.ui.MainUiState
 import java.util.Locale
 
 @Composable
-fun DashboardScreen(state: MainUiState) {
+fun DashboardScreen(
+    state: MainUiState,
+    onReleaseRam: () -> Unit,
+    onReboot: () -> Unit,
+    onLogout: () -> Unit
+) {
     val sys = state.systemInfo
     val board = state.boardInfo
+    var showRebootDialog by remember { mutableStateOf(false) }
+
+    if (showRebootDialog) {
+        AlertDialog(
+            onDismissRequest = { showRebootDialog = false },
+            title = { Text("Konfirmasi Reboot") },
+            text = { Text("Yakin ingin me-reboot router OpenWrt sekarang?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showRebootDialog = false
+                    onReboot()
+                }) {
+                    Text("Reboot", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRebootDialog = false }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -54,6 +90,14 @@ fun DashboardScreen(state: MainUiState) {
                     .fillMaxWidth()
                     .height(8.dp)
             )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onReleaseRam,
+                enabled = !state.isLoading,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Release RAM (Bersihkan Cache)")
+            }
         }
 
         InfoCard(title = "CPU Load Average") {
@@ -66,6 +110,26 @@ fun DashboardScreen(state: MainUiState) {
             InfoRow("Interface Aktif", "${state.interfaces.count { it.isUp }} / ${state.interfaces.size}")
             InfoRow("Perangkat Terhubung", "${state.clients.size} client")
             InfoRow("WiFi SSID", "${state.wifiConfigs.size} konfigurasi")
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                onClick = { showRebootDialog = true },
+                enabled = !state.isLoading,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Reboot Router")
+            }
+            OutlinedButton(
+                onClick = onLogout,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Ganti Router")
+            }
         }
     }
 }
