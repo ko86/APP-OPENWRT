@@ -85,12 +85,13 @@ fun ArgonHybridApp() {
         listOf(
             ArgonMenuItem("Overview", "/cgi-bin/luci/admin/status/overview", Icons.Default.Dashboard, "STATUS"),
             ArgonMenuItem("Realtime Graphs", "/cgi-bin/luci/admin/status/realtime", Icons.Default.ShowChart, "STATUS"),
-            ArgonMenuItem("AndroModem", "/cgi-bin/luci/admin/modem/andromodem", Icons.Default.CellTower, "MODEM"),
-            ArgonMenuItem("5G Modem", "/cgi-bin/luci/admin/modem/modem5g", Icons.Default.CellTower, "MODEM"),
+            ArgonMenuItem("AndroModem", "/cgi-bin/luci/admin/status/andromodem", Icons.Default.CellTower, "MODEM"),
+            ArgonMenuItem("5G Modem", "/cgi-bin/luci/admin/modem/5gmodem", Icons.Default.CellTower, "MODEM"),
             ArgonMenuItem("Interfaces", "/cgi-bin/luci/admin/network/network", Icons.Default.Lan, "NETWORK"),
             ArgonMenuItem("Wireless", "/cgi-bin/luci/admin/network/wireless", Icons.Default.Wifi, "NETWORK"),
             ArgonMenuItem("DHCP & DNS", "/cgi-bin/luci/admin/network/dhcp", Icons.Default.Router, "NETWORK"),
-            ArgonMenuItem("Release RAM", "/cgi-bin/luci/admin/system/release_ram", Icons.Default.Memory, "SYSTEM"),
+            ArgonMenuItem("Terminal", "/cgi-bin/luci/admin/services/ttyd", Icons.Default.Settings, "SYSTEM"),
+            ArgonMenuItem("Release RAM", "/cgi-bin/luci/admin/status/release_ram", Icons.Default.Memory, "SYSTEM"),
             ArgonMenuItem("System", "/cgi-bin/luci/admin/system/system", Icons.Default.Settings, "SYSTEM"),
             ArgonMenuItem("Reboot", "/cgi-bin/luci/admin/system/reboot", Icons.Default.PowerSettingsNew, "SYSTEM")
         )
