@@ -60,6 +60,14 @@ fun LuciWebView(
 
                         override fun onPageFinished(view: WebView?, url: String?) {
                             isLoading = false
+                            val hideArgonChromeJs = """
+                                (function() {
+                                    var style = document.createElement('style');
+                                    style.innerHTML = '.main-left, header, .header, .sidenav, .brand, .showSide { display: none !important; } .main-right, #maincontent { width: 100% !important; margin-left: 0 !important; padding-top: 8px !important; }';
+                                    document.head.appendChild(style);
+                                })();
+                            """.trimIndent()
+                            view?.evaluateJavascript(hideArgonChromeJs, null)
                         }
 
                         override fun onReceivedSslError(
